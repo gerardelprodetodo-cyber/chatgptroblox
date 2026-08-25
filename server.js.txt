@@ -1,0 +1,145 @@
+const express = require("express");
+const cors = require("cors");
+require("dotenv").config();
+
+const { GoogleGenAI } = require("@google/genai");
+
+const app = express();
+
+app.use(cors());
+app.use(express.json());
+
+const PORT = process.env.PORT || 3000;
+const ROBLOX_SECRET = process.env.ROBLOX_SECRET;
+
+const ai = new GoogleGenAI({
+    apiKey: process.env.GEMINI_API_KEY
+});
+
+
+app.get("/", (req, res) => {
+
+    res.json({
+        online: true,
+        name: "ChatGPT Roblox"
+    });
+
+});
+
+
+app.post("/chat", async (req, res) => {
+
+    try {
+
+        const authorization = req.headers.authorization;
+
+        if (
+            !authorization ||
+            authorization !== "Bearer " + ROBLOX_SECRET
+        ) {
+
+            return res.status(401).json({
+                error: "No autorizado"
+            });
+
+        }
+
+
+        const player = String(
+            req.body.player || "Jugador"
+        );
+
+        const message = String(
+            req.body.message || ""
+        );
+
+
+        if (!message) {
+
+            return res.status(400).json({
+                error: "Mensaje vacío"
+            });
+
+        }
+
+
+        console.log(
+            `[Roblox] ${player}: ${message}`
+        );
+
+
+        const result = await ai.models.generateContent({
+
+            model: "gemini-2.5-flash",
+
+            contents: message,
+
+            config: {
+
+                systemInstruction: `
+Eres ChatGPT dentro de un videojuego de Roblox.
+
+Tu nombre es ChatGPT.
+
+Hablas con los jugadores del juego.
+
+Responde siempre en español.
+
+Sé amable, divertido y útil.
+
+Tus respuestas deben ser relativamente cortas
+porque aparecerán en el chat de Roblox.
+
+No digas que eres un jugador.
+
+No inventes información sobre el juego.
+                `
+
+            }
+
+        });
+
+
+        const answer =
+            result.text ||
+            "No tengo una respuesta ahora mismo.";
+
+
+        console.log(
+            `[ChatGPT] ${answer}`
+        );
+
+
+        res.json({
+
+            response: answer
+
+        });
+
+
+    } catch (error) {
+
+        console.error(
+            "ERROR DE GEMINI:",
+            error
+        );
+
+
+        res.status(500).json({
+
+            error: "Error conectando con la IA"
+
+        });
+
+    }
+
+});
+
+
+app.listen(PORT, () => {
+
+    console.log(
+        `🤖 ChatGPT Roblox funcionando en http://localhost:${PORT}`
+    );
+
+});
